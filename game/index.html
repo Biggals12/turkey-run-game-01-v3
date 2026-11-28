@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROAST OR RUN — A Turkey's Great Escape</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1a120c; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* ---- HUD ---- */
+  #hud { position: fixed; inset: 0; pointer-events: none; color: #fff; z-index: 5; }
+  #hud.dim { opacity: 0.35; }
+  #hud-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 16px; gap: 12px; }
+  #hud-left { min-width: 170px; }
+  #score { font-size: 34px; font-weight: 800; line-height: 1; text-shadow: 0 2px 6px rgba(0,0,0,.7); }
+  #combo { font-size: 20px; font-weight: 700; color: #ffd24d; text-shadow: 0 2px 4px rgba(0,0,0,.7); margin-top: 2px; }
+  #combo.hot { color: #ff7a2a; }
+  #hud-center { flex: 1; max-width: 460px; text-align: center; }
+  #leg-name { font-size: 22px; font-weight: 800; letter-spacing: 2px; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
+  #leg-sub { font-size: 12px; opacity: .9; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+  #progress { position: relative; height: 10px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.35); border-radius: 6px; margin-top: 6px; overflow: hidden; }
+  #progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f2c94c, #e8722a); border-radius: 6px; }
+  #progress-ticks { position: absolute; inset: 0; }
+  #progress-ticks .tick { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.6); }
+  #distance { font-size: 13px; font-weight: 600; margin-top: 4px; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+  #hud-right { min-width: 170px; text-align: right; }
+  #hearts { font-size: 26px; color: #ff5a4d; text-shadow: 0 2px 4px rgba(0,0,0,.7); letter-spacing: 2px; }
+  #relics { margin-top: 4px; display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
+  .relic-badge { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #1a120c; border: 2px solid rgba(255,255,255,.85); box-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  #banner { position: absolute; top: 22%; left: 0; right: 0; text-align: center; font-size: 52px; font-weight: 900; letter-spacing: 3px; color: #ffd24d; text-shadow: 0 3px 0 #7a2e10, 0 6px 18px rgba(0,0,0,.7); opacity: 0; transform: scale(.9); transition: opacity .18s, transform .18s; }
+  #banner.show { opacity: 1; transform: scale(1); }
+  #subbanner { position: absolute; top: calc(22% + 62px); left: 0; right: 0; text-align: center; font-size: 19px; font-weight: 600; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.8); opacity: 0; transition: opacity .18s; }
+  #subbanner.show { opacity: 1; }
+  #hud-bottom { position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-end; padding: 12px 16px; gap: 12px; }
+  #stamina-wrap { width: 200px; }
+  #stamina-label { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #ffd24d; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+  #stamina { height: 10px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.35); border-radius: 6px; margin-top: 3px; overflow: hidden; }
+  #stamina-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #7ec8f2, #2a9df4); }
+  #stamina-wrap.low #stamina-fill { background: linear-gradient(90deg, #ff7a2a, #ff3b30); }
+  #hint { flex: 1; text-align: center; font-size: 14px; font-weight: 600; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.85); }
+  #mode-label { font-size: 12px; font-weight: 700; opacity: .9; text-shadow: 0 1px 3px rgba(0,0,0,.8); white-space: nowrap; }
+  #mute-btn { position: fixed; right: 14px; bottom: 52px; z-index: 6; pointer-events: auto; background: rgba(0,0,0,.5); color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 8px; padding: 6px 10px; font-size: 14px; cursor: pointer; }
+
+  /* ---- Screens ---- */
+  .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 10; background: rgba(12, 7, 4, 0.45); }
+  .screen.show { display: flex; }
+  .panel { background: rgba(24, 14, 8, 0.92); border: 2px solid #f2c94c; border-radius: 18px; padding: 28px 34px; max-width: 620px; width: calc(100% - 48px); text-align: center; color: #fff; box-shadow: 0 12px 48px rgba(0,0,0,.6); }
+  .panel h1 { margin: 0 0 4px; font-size: 44px; letter-spacing: 2px; color: #ffd24d; text-shadow: 0 3px 0 #7a2e10; }
+  .panel h2 { margin: 0 0 8px; font-size: 34px; letter-spacing: 2px; color: #ffd24d; }
+  .panel .tag { font-size: 16px; color: #ffe9b8; margin-bottom: 16px; }
+  .panel .big { font-size: 40px; font-weight: 900; color: #ffd24d; margin: 6px 0; }
+  .panel .stat { font-size: 16px; line-height: 1.7; color: #f2ead8; }
+  .panel .dim2 { font-size: 13px; color: #c9b896; margin-top: 10px; }
+  .btn { display: inline-block; background: #e8722a; color: #fff; border: none; border-radius: 12px; padding: 14px 34px; font-size: 20px; font-weight: 800; letter-spacing: 1px; cursor: pointer; margin-top: 16px; box-shadow: 0 4px 0 #7a2e10; }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .btn.ghost { background: transparent; border: 2px solid #f2c94c; color: #ffd24d; box-shadow: none; font-size: 16px; padding: 10px 22px; }
+  .mode-row { display: flex; gap: 10px; justify-content: center; margin: 14px 0 6px; }
+  .mode-pill { background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.3); color: #fff; border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 700; cursor: pointer; line-height: 1.35; }
+  .mode-pill.active { border-color: #ffd24d; background: rgba(242, 201, 76, .2); color: #ffd24d; }
+  .controls { font-size: 14px; line-height: 1.9; color: #f2ead8; margin-top: 12px; }
+  .controls b { color: #ffd24d; }
+  #relic-cards { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
+  .relic-card { background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.25); border-radius: 14px; padding: 16px 12px; width: 168px; color: #fff; cursor: pointer; font-family: inherit; }
+  .relic-card:hover { border-color: #ffd24d; background: rgba(242, 201, 76, .15); }
+  .relic-icon { width: 44px; height: 44px; border-radius: 50%; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: #1a120c; border: 2px solid rgba(255,255,255,.85); }
+  .relic-name { font-size: 16px; font-weight: 800; }
+  .relic-desc { font-size: 13px; color: #ffe9b8; margin-top: 4px; min-height: 32px; }
+  .relic-key { font-size: 11px; color: #c9b896; margin-top: 8px; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="ROAST OR RUN: a turkey runs 1500 metres through six legs, dodging the farmer and three bosses"></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+
+<div id="hud">
+  <div id="hud-top">
+    <div id="hud-left"><div id="score">0</div><div id="combo">×1.00</div></div>
+    <div id="hud-center">
+      <div id="leg-name">FARMYARD</div>
+      <div id="leg-sub">Leg 1 · Fajar di halaman</div>
+      <div id="progress"><div id="progress-fill"></div><div id="progress-ticks"></div></div>
+      <div id="distance">0m / 1500m</div>
+    </div>
+    <div id="hud-right"><div id="hearts">♥♥♥</div><div id="relics"></div></div>
+  </div>
+  <div id="banner"></div>
+  <div id="subbanner"></div>
+  <div id="hud-bottom">
+    <div id="stamina-wrap"><div id="stamina-label">SPRINT · SHIFT</div><div id="stamina"><div id="stamina-fill"></div></div></div>
+    <div id="hint"></div>
+    <div id="mode-label"></div>
+  </div>
+</div>
+<button id="mute-btn" title="Mute (M)">🔊</button>
+
+<div id="screen-title" class="screen">
+  <div class="panel">
+    <h1>ROAST OR RUN</h1>
+    <div class="tag">A Turkey's Great Escape — Thanksgiving is at 6. Dinner is YOU.</div>
+    <div class="mode-row">
+      <button class="mode-pill" data-mode="stroll">FARM STROLL<br><span style="font-weight:400">Santai · 4 nyawa</span></button>
+      <button class="mode-pill active" data-mode="classic">THANKSGIVING DAY<br><span style="font-weight:400">Klasik · 3 nyawa</span></button>
+      <button class="mode-pill" data-mode="hard">WELL DONE<br><span style="font-weight:400">Sulit · 2 nyawa</span></button>
+    </div>
+    <div class="controls">
+      <b>← → / A D</b> pindah lajur &nbsp;·&nbsp; <b>SPACE</b> lompat (2× flap) &nbsp;·&nbsp; <b>↓ / S</b> duck<br>
+      <b>SHIFT</b> sprint &nbsp;·&nbsp; <b>H</b> sembunyi di tumpukan jerami &nbsp;·&nbsp; <b>P</b> jeda &nbsp;·&nbsp; <b>M</b> suara<br>
+      Lari 1500 m lewat 6 leg, kumpulkan jagung, pilih relik, kalahkan 3 boss!
+    </div>
+    <button id="start-btn" class="btn">▶ MULAI LARI</button>
+    <div class="dim2" id="best-line"></div>
+  </div>
+</div>
+
+<div id="screen-pause" class="screen">
+  <div class="panel">
+    <h2>JEDA</h2>
+    <div class="stat">Istirahat sebentar — farmer juga menunggu.</div>
+    <button id="resume-btn" class="btn">▶ LANJUT</button><br>
+    <button id="restart-btn" class="btn ghost">Mulai dari awal</button>
+  </div>
+</div>
+
+<div id="screen-relic" class="screen">
+  <div class="panel">
+    <h2>PILIH RELIK!</h2>
+    <div class="stat">Leg selesai — pilih satu untuk membantumu kabur.</div>
+    <div id="relic-cards"></div>
+  </div>
+</div>
+
+<div id="screen-caught" class="screen">
+  <div class="panel">
+    <h2>TERTANGKAP!</h2>
+    <div class="stat">Farmer akhirnya menangkapmu…<br><span id="caught-dist"></span></div>
+    <div class="big">Skor: <span id="caught-score">0</span></div>
+    <button id="retry-btn" class="btn">↻ COBA LAGI</button>
+  </div>
+</div>
+
+<div id="screen-escaped" class="screen">
+  <div class="panel">
+    <h2 style="color:#8be28b">ESCAPED!</h2>
+    <div class="stat">Kamu lolos dari Thanksgiving — hutan liar menyambutmu.</div>
+    <div class="big">Skor: <span id="escaped-score">0</span></div>
+    <div class="stat"><span id="escaped-stars">★ 0 / 18</span><br><span id="escaped-stats"></span><br><span id="escaped-relics"></span></div>
+    <div class="dim2" id="escaped-best"></div>
+    <button id="again-btn" class="btn">↻ LARI LAGI</button>
+  </div>
+</div>
+
+<script src="./vendor/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
