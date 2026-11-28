@@ -21,7 +21,7 @@ export function createParticles(scene) {
   const dust = makeCloud(0xd8c49a, 0.22, 0.7);
   const feathers = makeCloud(0xffffff, 0.3, 0.95);
   const leaves = makeCloud(0x7a9c4e, 0.18, 0.9);
-  const fireflies = makeCloud(0xd8ff9a, 0.14, 0.9);
+  const fireflies = makeCloud(0xd8ff9a, 0.22, 0.9);
   const embers = makeCloud(0xff9e2a, 0.16, 0.95);
 
   function spawn(cloud, x, y, z, vx, vy, vz, life) {

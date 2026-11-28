@@ -46,7 +46,7 @@ export const LEGS = [
     ground: 0xc9a86a, groundAlt: 0xb8935a, dirt: 0x8a6b3f,
     hemiSky: 0xffe6b8, hemiGround: 0x8a6b3f, hemi: 0.9,
     sun: 0xffc46b, sunI: 1.6, sunPos: [18, 26, -30],
-    props: ['fence', 'bale', 'pumpkin', 'cart', 'tree'],
+    props: ['fence', 'bale', 'pumpkin', 'cart', 'tree', 'sunflower', 'well', 'flower'],
   },
   {
     name: 'CORNFIELD', sub: 'Leg 2 · Ladang jagung',
@@ -54,7 +54,7 @@ export const LEGS = [
     ground: 0x7fae4e, groundAlt: 0x6d9c42, dirt: 0x9a7b4f,
     hemiSky: 0xd8f0ff, hemiGround: 0x5d7a35, hemi: 1.0,
     sun: 0xfff2c0, sunI: 1.8, sunPos: [14, 30, -20],
-    props: ['cornwall', 'bale', 'scarecrow', 'fence', 'pumpkin'],
+    props: ['cornwall', 'bale', 'scarecrow', 'fence', 'pumpkin', 'sunflower', 'flower'],
   },
   {
     name: 'BIG RED BARN', sub: 'Leg 3 · Lumbung merah',
@@ -62,7 +62,7 @@ export const LEGS = [
     ground: 0xa9804f, groundAlt: 0x96693f, dirt: 0x6e4a2c,
     hemiSky: 0xffd9a8, hemiGround: 0x6e4a2c, hemi: 0.85,
     sun: 0xff7a2a, sunI: 1.7, sunPos: [-16, 18, -34],
-    props: ['barn', 'fence', 'crate', 'pumpkin', 'barrel'],
+    props: ['barn', 'fence', 'crate', 'pumpkin', 'barrel', 'cart'],
   },
   {
     name: 'FARMHOUSE KITCHEN', sub: 'Leg 4 · Dapur rumah tani',
@@ -70,7 +70,7 @@ export const LEGS = [
     ground: 0x9c6b3f, groundAlt: 0x8a5a30, dirt: 0x6b4423,
     hemiSky: 0xffd9a0, hemiGround: 0x4a2f1a, hemi: 0.75,
     sun: 0xffc27a, sunI: 1.3, sunPos: [6, 14, -10],
-    props: ['table', 'oven', 'pot', 'chair', 'crate'],
+    props: ['table', 'oven', 'pot', 'chair', 'crate', 'pie', 'kettle'],
     indoor: true,
   },
   {
@@ -79,7 +79,7 @@ export const LEGS = [
     ground: 0x7a2e22, groundAlt: 0x6b2718, dirt: 0x3d1a12,
     hemiSky: 0xffb36b, hemiGround: 0x2e140c, hemi: 0.7,
     sun: 0xff9e3d, sunI: 1.4, sunPos: [0, 16, -12],
-    props: ['feasttable', 'chair', 'candle', 'plate', 'crate'],
+    props: ['feasttable', 'chair', 'candle', 'plate', 'crate', 'roastplatter', 'candlestick', 'pie'],
     indoor: true,
   },
   {
@@ -88,7 +88,7 @@ export const LEGS = [
     ground: 0x2c4630, groundAlt: 0x243a28, dirt: 0x1c2f22,
     hemiSky: 0x8fb4ff, hemiGround: 0x0d1a12, hemi: 0.55,
     sun: 0xcfe0ff, sunI: 0.9, sunPos: [-12, 24, -26],
-    props: ['pine', 'log', 'stump', 'rock', 'mushroom'],
+    props: ['pine', 'log', 'stump', 'rock', 'mushroom', 'deadtree', 'glowshroom'],
     night: true,
   },
 ];

@@ -33,6 +33,13 @@ export function createFarmer() {
   const bib = new T.Mesh(new T.BoxGeometry(0.5, 0.5, 0.06), mats.overalls);
   bib.position.set(0, 1.35, 0.23);
   group.add(bib);
+  // Belt + red bandana at the neck, so the torso is not one flat shirt.
+  const belt = new T.Mesh(new T.BoxGeometry(0.8, 0.09, 0.44), mats.boots);
+  belt.position.y = 0.92;
+  group.add(belt);
+  const bandana = new T.Mesh(new T.CylinderGeometry(0.3, 0.32, 0.1, 10), mats.shirt);
+  bandana.position.y = 1.72;
+  group.add(bandana);
   // Arms: swing while walking, reach forward while chasing.
   const armGeo = new T.CylinderGeometry(0.09, 0.08, 0.75, 8);
   const armL = new T.Mesh(armGeo, mats.shirt);
@@ -42,6 +49,23 @@ export function createFarmer() {
   armR.position.set(0.48, 1.35, 0);
   armR.castShadow = true;
   group.add(armL, armR);
+  // Pitchfork carried in the right hand: a child of the arm, so it swings
+  // with the walk cycle and points forward while chasing.
+  const fork = new T.Group();
+  const handle = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 1.9, 6), mats.hat);
+  const forkHead = new T.Group();
+  for (let i = -1; i <= 1; i++) {
+    const prong = new T.Mesh(new T.ConeGeometry(0.03, 0.3, 4), mats.boots);
+    prong.position.set(i * 0.09, 1.05, 0);
+    forkHead.add(prong);
+  }
+  const forkBar = new T.Mesh(new T.BoxGeometry(0.26, 0.05, 0.05), mats.boots);
+  forkBar.position.y = 0.92;
+  forkHead.add(forkBar);
+  fork.add(handle, forkHead);
+  fork.position.set(0, -0.35, 0.05);
+  fork.rotation.x = -0.4;
+  armR.add(fork);
   // Head + hat + beard.
   const head = new T.Mesh(new T.SphereGeometry(0.26, 14, 10), mats.skin);
   head.position.y = 1.95;
@@ -56,6 +80,10 @@ export function createFarmer() {
   const hatBrim = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.05, 12), mats.hat);
   hatBrim.position.y = 2.1;
   group.add(hatTop, hatBrim);
+  // Dark band around the hat crown.
+  const hatBand = new T.Mesh(new T.CylinderGeometry(0.23, 0.23, 0.07, 10), mats.boots);
+  hatBand.position.y = 2.14;
+  group.add(hatBand);
   // Eyes.
   for (const sx of [-1, 1]) {
     const eye = new T.Mesh(new T.SphereGeometry(0.035, 6, 6), new T.MeshLambertMaterial({ color: 0x14100c }));

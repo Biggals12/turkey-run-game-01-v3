@@ -44,10 +44,42 @@ export function createRenderer3D(canvas) {
       new T.CircleGeometry(leg.night ? 2.6 : 3.4, 24),
       new T.MeshBasicMaterial({ color: leg.night ? 0xe8eefc : 0xfff2c0, fog: false }),
     );
-    disc.position.set(leg.night ? -26 : 26, leg.night ? 26 : 30, -110);
+    disc.position.set(leg.night ? -30 : 26, leg.night ? 42 : 30, leg.night ? -105 : -110);
     disc.lookAt(camera.position);
     scene.add(disc);
     skyProps.push(disc);
+    // Sky gradient dome: a big sphere fading from the leg's sky colour at
+    // the zenith to its fog colour at the horizon, so the sky is a gradient
+    // instead of one flat fill.
+    const domeGeo = new T.SphereGeometry(150, 24, 16);
+    const domePos = domeGeo.attributes.position;
+    const domeCol = new Float32Array(domePos.count * 3);
+    const topCol = new T.Color(leg.sky);
+    const horCol = new T.Color(leg.fog);
+    const botCol = new T.Color(leg.fog).multiplyScalar(0.55);
+    const cc = new T.Color();
+    for (let i = 0; i < domePos.count; i++) {
+      const yy = domePos.getY(i) / 150;
+      if (yy >= 0) cc.copy(horCol).lerp(topCol, Math.pow(yy, 0.7));
+      else cc.copy(horCol).lerp(botCol, Math.min(1, -yy * 2));
+      domeCol[i * 3] = cc.r; domeCol[i * 3 + 1] = cc.g; domeCol[i * 3 + 2] = cc.b;
+    }
+    domeGeo.setAttribute('color', new T.BufferAttribute(domeCol, 3));
+    const dome = new T.Mesh(domeGeo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }));
+    dome.renderOrder = -10;
+    scene.add(dome);
+    skyProps.push(dome);
+    if (!leg.night) {
+      // Sun glow: a soft halo behind the sun disc.
+      const glow = new T.Mesh(
+        new T.CircleGeometry(8, 24),
+        new T.MeshBasicMaterial({ color: 0xffe9a8, fog: false, transparent: true, opacity: 0.25 }),
+      );
+      glow.position.set(26, 30, -112);
+      glow.lookAt(camera.position);
+      scene.add(glow);
+      skyProps.push(glow);
+    }
     if (leg.night) {
       // Starfield: a dome of white points over the night legs.
       const starGeo = new T.BufferGeometry();
@@ -69,13 +101,13 @@ export function createRenderer3D(canvas) {
         new T.CircleGeometry(6, 24),
         new T.MeshBasicMaterial({ color: 0x8fb4ff, fog: false, transparent: true, opacity: 0.18 }),
       );
-      halo.position.set(-26, 26, -112);
+      halo.position.set(-30, 42, -107);
       halo.lookAt(camera.position);
       scene.add(halo);
       skyProps.push(halo);
     }
     if (!leg.indoor) {
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 9; i++) {
         const cloud = new T.Group();
         const puffs = 3 + (i % 3);
         for (let p = 0; p < puffs; p++) {

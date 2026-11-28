@@ -5,7 +5,7 @@
 // with a fairness rule: no row ever blocks all three lanes with tall things.
 
 import { LANES, LEGS, LEG_LENGTH } from './config.js';
-import { range, pick, shuffle } from './random.js';
+import { range, pick, shuffle, mulberry32 } from './random.js';
 
 const T = () => window.THREE;
 
@@ -43,6 +43,9 @@ function mat() {
     mushroom: L(0xd9382b), mushroomDot: L(0xffffff),
     oven: L(0x4a4a52), pot: L(0x2e2a26),
     feather: L(0xffffff), moon: L(0xe8eefc),
+    gold: L(0xd8a83c), roast: L(0xc98a3d),
+    flowerPink: L(0xf28bb8), flowerY: L(0xf2d06b),
+    glow: new t.MeshBasicMaterial({ color: 0x9fe8ff }),
   };
   return MAT;
 }
@@ -78,6 +81,15 @@ export function buildProp(kind) {
       const band = mesh(g.cyl, m.strawDark, 0.77, 0.77, 0.16, 0, 0.75, 0);
       band.rotation.z = Math.PI / 2;
       grp.add(b, band);
+      // A second twine band along the bale + straw spikes poking out the top.
+      const band2 = mesh(g.cyl, m.strawDark, 0.77, 0.77, 0.12, 0.3, 0.75, 0);
+      band2.rotation.z = Math.PI / 2;
+      grp.add(band2);
+      for (let i = -1; i <= 1; i++) {
+        const spike = mesh(g.cone, m.straw, 0.05, 0.35, 0.05, i * 0.3, 1.55, 0);
+        spike.rotation.z = i * 0.3;
+        grp.add(spike);
+      }
       break;
     }
     case 'pumpkin': {
@@ -91,6 +103,9 @@ export function buildProp(kind) {
       const c = mesh(g.box, m.woodLight, 0.95, 0.95, 0.95, 0, 0.48, 0);
       const top = mesh(g.box, m.wood, 1.0, 0.08, 1.0, 0, 0.98, 0);
       grp.add(c, top);
+      const cob = mesh(g.cyl, m.corn, 0.14, 0.14, 0.5, 0, 1.2, 0);
+      cob.rotation.z = 0.6;
+      grp.add(cob);
       break;
     }
     case 'cornwall': {
@@ -98,6 +113,9 @@ export function buildProp(kind) {
         const stalk = mesh(g.cyl, m.greenDark, 0.09, 0.11, 2.4, -0.7 + i * 0.7, 1.2, 0);
         const cob = mesh(g.cyl, m.corn, 0.16, 0.16, 0.7, -0.7 + i * 0.7, 1.5, 0.12);
         grp.add(stalk, cob);
+        const leaf = mesh(g.cone, m.leaf, 0.16, 0.6, 0.16, -0.7 + i * 0.7 + 0.15, 1.0, 0.1);
+        leaf.rotation.z = -0.7;
+        grp.add(leaf);
       }
       break;
     }
@@ -108,6 +126,10 @@ export function buildProp(kind) {
       const head = mesh(g.sphere, m.straw, 0.28, 0.28, 0.28, 0, 2.1, 0);
       const hat = mesh(g.cone, m.strawDark, 0.42, 0.35, 0.42, 0, 2.35, 0);
       grp.add(pole, arm, head, hat);
+      // A red shirt on the crossbar + a straw brim under the hat.
+      const shirt = mesh(g.box, m.red, 0.9, 0.7, 0.15, 0, 1.55, 0);
+      const brim = mesh(g.cyl, m.straw, 0.5, 0.5, 0.04, 0, 2.28, 0);
+      grp.add(shirt, brim);
       break;
     }
     case 'barn': {
@@ -116,12 +138,25 @@ export function buildProp(kind) {
       roof.rotation.x = 0.25;
       const door = mesh(g.box, m.woodDark, 1.1, 1.7, 0.1, 0, 0.85, 0.18);
       grp.add(wall, roof, door);
+      // White X brace on the door, a loft window and a weathervane.
+      const brace1 = mesh(g.box, m.white, 0.08, 1.5, 0.04, 0, 0.85, 0.24);
+      brace1.rotation.z = 0.6;
+      const brace2 = mesh(g.box, m.white, 0.08, 1.5, 0.04, 0, 0.85, 0.24);
+      brace2.rotation.z = -0.6;
+      const win = mesh(g.box, m.dark, 0.5, 0.5, 0.06, 0, 2.1, 0.18);
+      const winFrame = mesh(g.box, m.white, 0.6, 0.08, 0.05, 0, 2.38, 0.18);
+      const vane = mesh(g.cyl, m.iron, 0.03, 0.03, 0.7, 0, 3.2, 0);
+      const arrow = mesh(g.cone, m.iron, 0.08, 0.3, 0.08, 0, 3.55, 0);
+      arrow.rotation.z = -Math.PI / 2;
+      grp.add(brace1, brace2, win, winFrame, vane, arrow);
       break;
     }
     case 'barrel': {
       const b = mesh(g.cyl, m.wood, 0.5, 0.55, 0.9, 0, 0.45, 0);
       const band = mesh(g.cyl, m.iron, 0.52, 0.52, 0.08, 0, 0.6, 0);
       grp.add(b, band);
+      const band2 = mesh(g.cyl, m.iron, 0.52, 0.52, 0.08, 0, 0.25, 0);
+      grp.add(band2);
       break;
     }
     case 'table': {
@@ -131,6 +166,11 @@ export function buildProp(kind) {
       }
       const cloth = mesh(g.box, m.white, 2.3, 0.06, 1.2, 0, 1.03, 0);
       grp.add(top, cloth);
+      // Cutting board + knife + a small pot on the table.
+      const board = mesh(g.box, m.woodLight, 0.5, 0.04, 0.35, -0.5, 1.08, 0);
+      const knife = mesh(g.box, m.iron, 0.3, 0.03, 0.07, -0.5, 1.11, 0.25);
+      const smallPot = mesh(g.cyl, m.pot, 0.22, 0.18, 0.25, 0.6, 1.18, 0);
+      grp.add(board, knife, smallPot);
       break;
     }
     case 'oven': {
@@ -139,6 +179,10 @@ export function buildProp(kind) {
       const knob = mesh(g.cyl, m.iron, 0.09, 0.09, 0.1, 0, 1.45, 0.48);
       knob.rotation.x = Math.PI / 2;
       grp.add(body, door, knob);
+      // Glowing window on the door + a chimney pipe on top.
+      const win = mesh(g.box, m.flame, 0.7, 0.4, 0.04, 0, 0.7, 0.53);
+      const chimney = mesh(g.cyl, m.oven, 0.18, 0.18, 0.8, 0.5, 2.3, 0);
+      grp.add(win, chimney);
       break;
     }
     case 'pot': {
@@ -147,6 +191,10 @@ export function buildProp(kind) {
       const hook = mesh(g.cyl, m.iron, 0.05, 0.05, 0.9, 0, 2.1, 0);
       const lid = mesh(g.cyl, m.iron, 0.52, 0.52, 0.06, 0, 1.65, 0);
       grp.add(p, hook, lid);
+      // A ladle leaning on the pot rim.
+      const ladle = mesh(g.cyl, m.wood, 0.04, 0.04, 0.7, 0.35, 1.5, 0.2);
+      ladle.rotation.z = 0.5;
+      grp.add(ladle);
       break;
     }
     case 'chair': {
@@ -164,6 +212,14 @@ export function buildProp(kind) {
       for (let i = 0; i < 3; i++) {
         const dish = mesh(g.cyl, m.cream, 0.22, 0.22, 0.08, -0.8 + i * 0.8, 1.1, 0);
         grp.add(dish);
+      }
+      // A golden roast turkey on a platter in the middle + two goblets.
+      const roast = buildProp('roastplatter');
+      roast.position.set(0, 1.05, 0);
+      roast.scale.set(0.85, 0.85, 0.85);
+      grp.add(roast);
+      for (const sx of [-0.5, 0.5]) {
+        grp.add(mesh(g.cyl, m.gold, 0.09, 0.06, 0.28, sx, 1.2, 0.35));
       }
       for (const sx of [-1.1, 1.1]) for (const sz of [-0.5, 0.5]) {
         grp.add(mesh(g.box, m.wood, 0.12, 0.95, 0.12, sx, 0.48, sz));
@@ -203,6 +259,8 @@ export function buildProp(kind) {
       const s = mesh(g.cyl, m.trunk, 0.5, 0.55, 0.8, 0, 0.4, 0);
       const top = mesh(g.cyl, m.woodLight, 0.48, 0.48, 0.06, 0, 0.82, 0);
       grp.add(s, top);
+      const mini = mesh(g.sphere, m.mushroom, 0.14, 0.09, 0.14, 0.45, 0.35, 0.2);
+      grp.add(mini);
       break;
     }
     case 'rock': {
@@ -215,6 +273,9 @@ export function buildProp(kind) {
       const cap = mesh(g.sphere, m.mushroom, 0.4, 0.25, 0.4, 0, 0.45, 0);
       const dot = mesh(g.sphere, m.mushroomDot, 0.08, 0.05, 0.08, 0.15, 0.62, 0.1);
       grp.add(stem, cap, dot);
+      const dot2 = mesh(g.sphere, m.mushroomDot, 0.06, 0.04, 0.06, -0.18, 0.6, 0.05);
+      const dot3 = mesh(g.sphere, m.mushroomDot, 0.05, 0.04, 0.05, 0.02, 0.66, -0.12);
+      grp.add(dot2, dot3);
       break;
     }
     case 'cart': {
@@ -225,12 +286,131 @@ export function buildProp(kind) {
       w2.rotation.x = Math.PI / 2;
       const hay = mesh(g.sphere, m.straw, 0.7, 0.35, 0.45, 0, 1.1, 0);
       grp.add(bed, w1, w2, hay);
+      // Wheels on the far side too, plus a pumpkin in the hay.
+      for (const sz of [-0.55, 0.55]) {
+        const w3 = mesh(g.cyl, m.woodDark, 0.42, 0.42, 0.1, 0.6, 0.42, sz);
+        w3.rotation.x = Math.PI / 2;
+        grp.add(w3);
+      }
+      const cp = mesh(g.sphere, m.pumpkin, 0.3, 0.26, 0.3, 0.3, 1.35, 0);
+      grp.add(cp);
       break;
     }
     case 'tree': {
       const trunk = mesh(g.cyl, m.trunk, 0.16, 0.22, 1.4, 0, 0.7, 0);
       const crown = mesh(g.sphere, m.leaf, 1.1, 0.9, 1.1, 0, 2.0, 0);
       grp.add(trunk, crown);
+      // Red apples in the crown.
+      for (const [ax, ay, az] of [[0.6, 1.9, 0.5], [-0.5, 2.2, 0.4], [0.2, 1.7, -0.6], [-0.7, 1.8, -0.3]]) {
+        grp.add(mesh(g.sphere, m.mushroom, 0.09, 0.09, 0.09, ax, ay, az));
+      }
+      break;
+    }
+    case 'sunflower': {
+      const stem = mesh(g.cyl, m.greenDark, 0.07, 0.09, 1.6, 0, 0.8, 0);
+      const leaf1 = mesh(g.flat, m.leaf, 0.4, 0.08, 0.25, 0.2, 0.9, 0);
+      leaf1.rotation.z = 0.5;
+      const leaf2 = mesh(g.flat, m.leaf, 0.4, 0.08, 0.25, -0.2, 1.1, 0);
+      leaf2.rotation.z = -0.5;
+      grp.add(stem, leaf1, leaf2);
+      const head = new t.Group();
+      const face = mesh(g.cyl, m.dark, 0.42, 0.42, 0.1, 0, 0, 0);
+      face.rotation.x = Math.PI / 2;
+      head.add(face);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const petal = mesh(g.box, m.flowerY, 0.16, 0.3, 0.04, Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0);
+        petal.rotation.z = a + Math.PI / 2;
+        head.add(petal);
+      }
+      head.position.set(0, 1.75, 0);
+      head.rotation.x = 0.35;
+      grp.add(head);
+      break;
+    }
+    case 'well': {
+      const base = mesh(g.cyl, m.grey, 0.7, 0.75, 0.8, 0, 0.4, 0);
+      const rim = mesh(g.cyl, m.rock, 0.74, 0.74, 0.1, 0, 0.82, 0);
+      grp.add(base, rim);
+      for (const sx of [-0.65, 0.65]) {
+        grp.add(mesh(g.box, m.woodDark, 0.1, 1.2, 0.1, sx, 1.3, 0));
+      }
+      const roofL = mesh(g.box, m.redDark, 0.9, 0.08, 1.0, -0.35, 2.05, 0);
+      roofL.rotation.z = 0.45;
+      const roofR = mesh(g.box, m.redDark, 0.9, 0.08, 1.0, 0.35, 2.05, 0);
+      roofR.rotation.z = -0.45;
+      const crank = mesh(g.cyl, m.wood, 0.05, 0.05, 1.2, 0, 1.7, 0);
+      crank.rotation.z = Math.PI / 2;
+      grp.add(roofL, roofR, crank);
+      break;
+    }
+    case 'pie': {
+      const plate = mesh(g.cyl, m.cream, 0.5, 0.4, 0.08, 0, 0.06, 0);
+      const filling = mesh(g.sphere, m.pumpkin, 0.4, 0.16, 0.4, 0, 0.14, 0);
+      grp.add(plate, filling);
+      for (let i = -1; i <= 1; i++) {
+        grp.add(mesh(g.box, m.woodLight, 0.08, 0.03, 0.78, i * 0.22, 0.22, 0));
+        grp.add(mesh(g.box, m.woodLight, 0.78, 0.03, 0.08, 0, 0.22, i * 0.22));
+      }
+      break;
+    }
+    case 'kettle': {
+      const body = mesh(g.sphere, m.iron, 0.4, 0.32, 0.4, 0, 0.32, 0);
+      const spout = mesh(g.cyl, m.iron, 0.05, 0.08, 0.5, 0.42, 0.45, 0);
+      spout.rotation.z = -0.8;
+      const knob = mesh(g.sphere, m.woodDark, 0.07, 0.07, 0.07, 0, 0.68, 0);
+      grp.add(body, spout, knob);
+      break;
+    }
+    case 'roastplatter': {
+      const platter = mesh(g.cyl, m.cream, 0.85, 0.7, 0.1, 0, 0.06, 0);
+      platter.scale.set(1, 1, 0.7);
+      const bird = mesh(g.sphere, m.roast, 0.5, 0.34, 0.42, 0, 0.3, 0);
+      const leg1 = mesh(g.cyl, m.roast, 0.07, 0.07, 0.4, -0.45, 0.28, 0.15);
+      leg1.rotation.z = 0.9;
+      const leg2 = mesh(g.cyl, m.roast, 0.07, 0.07, 0.4, -0.45, 0.28, -0.15);
+      leg2.rotation.z = 0.9;
+      const sprig = mesh(g.cone, m.leaf, 0.12, 0.3, 0.12, 0.3, 0.35, 0.2);
+      sprig.rotation.z = -0.6;
+      grp.add(platter, bird, leg1, leg2, sprig);
+      break;
+    }
+    case 'candlestick': {
+      const base = mesh(g.cyl, m.gold, 0.22, 0.26, 0.06, 0, 0.03, 0);
+      const stick = mesh(g.cyl, m.candle, 0.07, 0.07, 0.9, 0, 0.5, 0);
+      const flame = mesh(g.cone, m.flame, 0.08, 0.26, 0.08, 0, 1.05, 0);
+      grp.add(base, stick, flame);
+      break;
+    }
+    case 'deadtree': {
+      const trunk = mesh(g.cyl, m.trunk, 0.14, 0.22, 2.2, 0, 1.1, 0);
+      grp.add(trunk);
+      const branches = [[-0.5, 1.9, 0.5], [0.45, 2.2, -0.6], [-0.35, 2.5, -0.4], [0.3, 1.6, 0.7]];
+      for (const [bx, by, rz] of branches) {
+        const br = mesh(g.cyl, m.trunk, 0.04, 0.06, 0.9, bx, by, 0);
+        br.rotation.z = rz;
+        grp.add(br);
+      }
+      break;
+    }
+    case 'glowshroom': {
+      const stem = mesh(g.cyl, m.cream, 0.16, 0.2, 0.5, 0, 0.25, 0);
+      const cap = mesh(g.sphere, m.mushroom, 0.5, 0.3, 0.5, 0, 0.55, 0);
+      grp.add(stem, cap);
+      for (const [dx, dy, dz] of [[0.2, 0.72, 0.12], [-0.15, 0.78, -0.1], [0.05, 0.82, -0.18]]) {
+        grp.add(mesh(g.sphere, m.glow, 0.07, 0.05, 0.07, dx, dy, dz));
+      }
+      const cap2 = mesh(g.sphere, m.mushroom, 0.28, 0.18, 0.28, 0.45, 0.3, 0.15);
+      const stem2 = mesh(g.cyl, m.cream, 0.09, 0.11, 0.28, 0.45, 0.14, 0.15);
+      grp.add(cap2, stem2);
+      break;
+    }
+    case 'flower': {
+      for (let i = -1; i <= 1; i++) {
+        const stem = mesh(g.cyl, m.greenDark, 0.03, 0.03, 0.7, i * 0.22, 0.35, 0);
+        const head = mesh(g.sphere, i === 0 ? m.flowerPink : i < 0 ? m.flowerY : m.feather, 0.11, 0.11, 0.11, i * 0.22, 0.75, 0);
+        grp.add(stem, head);
+      }
       break;
     }
     default:
@@ -257,6 +437,9 @@ function groundTexture(leg, rng) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const x = c.getContext('2d');
+  // A second, fixed-seed RNG for the extra detail speckles: the main rng
+  // stream must stay untouched so the seeded obstacle layout never changes.
+  const qr = mulberry32(0x5eed);
   const tile = (cx, cy, s, col) => { x.fillStyle = col; x.fillRect(cx, cy, s, s); };
   if (leg.indoor && leg.name === 'FARMHOUSE KITCHEN') {
     // Checkerboard: cream + terracotta tiles.
@@ -266,6 +449,13 @@ function groundTexture(leg, rng) {
     }
     x.fillStyle = 'rgba(0,0,0,0.08)';
     for (let i = 0; i < 200; i++) x.fillRect(rng() * 256, rng() * 256, 2, 2);
+    // Dark grout lines between the tiles.
+    x.strokeStyle = 'rgba(60,40,25,0.5)';
+    x.lineWidth = 2;
+    for (let i = 0; i <= 4; i++) {
+      x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, 256); x.stroke();
+      x.beginPath(); x.moveTo(0, i * 64); x.lineTo(256, i * 64); x.stroke();
+    }
   } else if (leg.indoor) {
     // Feast hall: dark wood planks.
     x.fillStyle = '#6b3a22';
@@ -284,8 +474,13 @@ function groundTexture(leg, rng) {
     x.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 260; i++) {
       x.fillStyle = ['#243a28', '#3a5a34', '#8a6b3f', '#b8933f'][Math.floor(rng() * 4)];
-      const r = 2 + rng() * 4;
+      const r = 5 + rng() * 7;
       x.beginPath(); x.arc(rng() * 256, rng() * 256, r, 0, Math.PI * 2); x.fill();
+    }
+    // Pale glow specks on the forest floor, like fallen firefly light.
+    for (let i = 0; i < 30; i++) {
+      x.fillStyle = 'rgba(159,232,255,0.75)';
+      x.beginPath(); x.arc(qr() * 256, qr() * 256, 1.5 + qr() * 2, 0, Math.PI * 2); x.fill();
     }
   } else {
     // Farm legs: packed dirt with straw flecks and grass tufts.
@@ -294,6 +489,15 @@ function groundTexture(leg, rng) {
     for (let i = 0; i < 300; i++) {
       x.fillStyle = ['#8a6b3f', '#c9a86a', '#7fae4e', '#6d9c42'][Math.floor(rng() * 4)];
       x.fillRect(rng() * 256, rng() * 256, 2 + rng() * 3, 2 + rng() * 3);
+    }
+    // Bigger dirt patches + tiny wildflowers so the dirt reads at distance.
+    for (let i = 0; i < 10; i++) {
+      x.fillStyle = ['#6e4a2c', '#8a6b3f'][i % 2];
+      x.beginPath(); x.ellipse(qr() * 256, qr() * 256, 20 + qr() * 30, 12 + qr() * 18, 0, 0, Math.PI * 2); x.fill();
+    }
+    for (let i = 0; i < 40; i++) {
+      x.fillStyle = ['#f2d06b', '#ffffff', '#f28bb8'][Math.floor(qr() * 3)];
+      x.fillRect(qr() * 256, qr() * 256, 3, 3);
     }
   }
   const TH = T();
